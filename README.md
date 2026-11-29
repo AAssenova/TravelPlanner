@@ -2,6 +2,11 @@
 
 TravelMind AI is a full-stack, containerized multi-agent travel planner built with FastAPI, LangGraph, PostgreSQL, React, TypeScript, and Vite.
 
+## Project description
+
+- [Project description PDF](./doc/TravelMind_AI_Project_Description.pdf)
+- [Editable HTML source](./doc/TravelMind_AI_Project_Description.html)
+
 ## Features
 
 - Five-agent LangGraph workflow with validation, parallel specialist research, aggregation, consistency checks, replanning, and final output

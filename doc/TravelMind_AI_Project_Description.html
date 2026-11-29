@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TravelMind AI — AI-Assisted Project Description</title>
+  <style>
+    :root {
+      --ink: #19382e;
+      --muted: #65756d;
+      --accent: #c56f3e;
+      --paper: #fffefa;
+      --soft: #f3f5ef;
+      --line: #dce3db;
+      --green: #e8eee1;
+      --deep: #17372d;
+      --gold: #efc678;
+    }
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #e9ece7; color: var(--ink); }
+    body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.2pt; line-height: 1.43; }
+    .sheet {
+      position: relative; width: 210mm; height: 297mm; margin: 0 auto 8mm;
+      padding: 17mm 17mm 15mm; background: var(--paper); overflow: hidden;
+      page-break-after: always; break-after: page;
+    }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .running {
+      position: absolute; top: 8mm; left: 17mm; right: 17mm; display: flex;
+      justify-content: space-between; align-items: center; color: #64736a;
+      font-size: 7pt; font-weight: 700; letter-spacing: .19em; text-transform: uppercase;
+      border-bottom: 1px solid var(--line); padding-bottom: 3mm;
+    }
+    .folio {
+      position: absolute; bottom: 7mm; left: 17mm; right: 17mm; display: flex;
+      justify-content: space-between; color: #7b8981; font-size: 7pt;
+      letter-spacing: .13em; text-transform: uppercase; border-top: 1px solid var(--line);
+      padding-top: 2.5mm;
+    }
+    .section-label {
+      margin: 0 0 4mm; color: var(--accent); font-size: 8pt; font-weight: 800;
+      letter-spacing: .15em; text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); }
+    h1 { font-size: 31pt; line-height: 1.03; letter-spacing: -.045em; margin-bottom: 4mm; }
+    h2 { font-size: 22pt; line-height: 1.12; letter-spacing: -.035em; margin-bottom: 3mm; }
+    h3 { font-size: 11pt; line-height: 1.2; margin-bottom: 2mm; }
+    .lede { color: var(--muted); font-size: 11pt; line-height: 1.5; max-width: 154mm; margin-bottom: 7mm; }
+    .small { color: var(--muted); font-size: 8pt; }
+    .accent { color: var(--accent); }
+    .rule { height: 1px; background: var(--line); margin: 5mm 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+    .card { padding: 4mm; border: 1px solid var(--line); border-radius: 3mm; background: #fff; }
+    .card.soft { background: var(--soft); border-color: transparent; }
+    .card.green { background: var(--green); border-color: transparent; }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+    .check-list { list-style: none; padding: 0; margin: 0; }
+    .check-list li { position: relative; padding: 0 0 2mm 6mm; }
+    .check-list li:before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+    .tags { display: flex; flex-wrap: wrap; gap: 2mm; margin: 2mm 0; }
+    .tag { display: inline-block; padding: 1.5mm 3mm; border-radius: 10mm; background: var(--soft); color: #496257; font-size: 7.5pt; font-weight: 700; }
+    .step { display: grid; grid-template-columns: 9mm 1fr; gap: 3mm; margin-bottom: 3mm; }
+    .step-num { width: 7mm; height: 7mm; border-radius: 50%; display: grid; place-items: center; color: white; background: var(--deep); font-size: 8pt; font-weight: 800; }
+    .label { display: block; margin-bottom: 1mm; color: var(--accent); font-size: 7pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .cover { display: grid; grid-template-columns: 1fr 55mm; gap: 7mm; align-items: end; padding: 7mm; min-height: 43mm; color: white; background: var(--deep); border-radius: 4mm; }
+    .cover h2 { color: white; font-size: 24pt; margin-bottom: 2mm; }
+    .cover p { color: #dce6db; margin-bottom: 0; }
+    .cover-meta { padding-left: 5mm; border-left: 1px solid rgba(255,255,255,.25); }
+    .cover-meta .label { color: var(--gold); }
+    .cover-meta p { margin: 0 0 2mm; font-size: 8pt; }
+    .idea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-bottom: 5mm; }
+    .feature-strip { display: grid; grid-template-columns: repeat(4,1fr); gap: 2mm; margin: 4mm 0; }
+    .feature { min-height: 22mm; padding: 3mm; border-radius: 2mm; background: var(--soft); font-weight: 700; font-size: 8pt; }
+    .feature b { display: block; color: var(--accent); font-size: 13pt; margin-bottom: 1mm; }
+    .architecture { display: grid; grid-template-columns: repeat(4,1fr); gap: 3mm; align-items: stretch; margin: 7mm 0; }
+    .arch-box { position: relative; min-height: 30mm; padding: 4mm 3mm; background: var(--soft); border-radius: 3mm; text-align: center; }
+    .arch-box:not(:last-child):after { content: "→"; position: absolute; right: -4mm; top: 10mm; z-index: 1; color: var(--accent); font-size: 18pt; font-weight: 800; }
+    .arch-box strong { display: block; font-size: 10pt; margin-bottom: 2mm; }
+    .arch-box span { color: var(--muted); font-size: 8pt; }
+    .data-row { display: grid; grid-template-columns: 31mm 1fr; gap: 3mm; border-top: 1px solid var(--line); padding: 2.5mm 0; }
+    .data-row strong { color: var(--accent); font-size: 8pt; }
+    .agent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 4mm 0; }
+    .agent { min-height: 29mm; border-left: 2px solid var(--accent); padding: 3mm 4mm; background: var(--soft); }
+    .agent h3 { margin-bottom: 1mm; }
+    .agent p { margin-bottom: 0; color: var(--muted); font-size: 8pt; }
+    .workflow { display: flex; flex-direction: column; gap: 2mm; margin: 4mm auto; max-width: 139mm; }
+    .wf-row { display: flex; align-items: center; justify-content: center; gap: 2mm; }
+    .wf-node { padding: 2mm 3mm; border: 1px solid #d5dfd3; border-radius: 2mm; background: #f5f7f2; text-align: center; font-size: 7.2pt; font-weight: 700; }
+    .wf-node.primary { background: var(--deep); border-color: var(--deep); color: white; }
+    .wf-node.orange { background: #fff1e8; border-color: #efd0bd; color: #994e27; }
+    .wf-arrow { color: var(--accent); font-weight: 800; text-align: center; line-height: 1; }
+    .module { margin-bottom: 4mm; padding-bottom: 3mm; border-bottom: 1px solid var(--line); }
+    .module-head { display: flex; align-items: baseline; gap: 3mm; margin-bottom: 1.5mm; }
+    .module-num { color: var(--accent); font-weight: 800; letter-spacing: .1em; }
+    .module h3 { margin: 0; }
+    .module p { margin: 1mm 0; font-size: 8.3pt; }
+    .module b { color: var(--ink); }
+    table { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+    th { text-align: left; color: #fff; background: var(--deep); padding: 2.3mm; font-weight: 700; }
+    td { padding: 2.1mm 2.3mm; vertical-align: top; border-bottom: 1px solid var(--line); }
+    tr:nth-child(even) td { background: #f6f7f3; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 7.5pt; color: #305446; }
+    pre { margin: 2mm 0; padding: 3mm 4mm; border-radius: 2mm; color: #eff5ed; background: var(--deep); font: 7.5pt/1.5 Consolas, "Courier New", monospace; white-space: pre-wrap; }
+    .screen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 5mm 0; }
+    .screen { min-height: 45mm; padding: 4mm; border: 1px solid var(--line); border-radius: 3mm; background: white; }
+    .screen-top { height: 5mm; margin: -4mm -4mm 4mm; padding-left: 3mm; border-radius: 3mm 3mm 0 0; background: var(--green); }
+    .screen-bar { height: 3mm; width: 65%; margin: 2mm 0; border-radius: 2mm; background: #dce4d9; }
+    .screen-bar.short { width: 40%; }
+    .screen-chip { display: inline-block; margin: 1mm 1mm 0 0; padding: 1mm 2mm; border-radius: 6mm; background: #f6eadf; color: #995c38; font-size: 6.5pt; }
+    .screen-caption { margin-top: 2mm; color: var(--muted); font-size: 7pt; }
+    .repo-box { margin-top: 6mm; padding: 7mm; border-radius: 3mm; background: var(--deep); color: white; }
+    .repo-box .label { color: var(--gold); }
+    .repo-box a { color: white; font-size: 13pt; font-weight: 700; text-decoration: none; }
+    .footer-note { margin-top: 5mm; color: #829087; font-size: 7pt; }
+    @media screen {
+      .sheet { box-shadow: 0 4mm 12mm rgba(20,40,30,.14); }
+    }
+    :root {
+      --ink: #202a35;
+      --muted: #505d6b;
+      --accent: #245b84;
+      --paper: #ffffff;
+      --soft: #ffffff;
+      --line: #cfd7df;
+      --green: #ffffff;
+      --deep: #234e70;
+      --gold: #d7e5ef;
+    }
+    body { font-family: Arial, "Segoe UI", sans-serif; font-size: 9.6pt; line-height: 1.4; background: white; }
+    .sheet { padding: 18mm 19mm 16mm; margin: 0 auto; box-shadow: none; }
+    .running {
+      color: #4a5967; font-size: 8pt; font-weight: 600; letter-spacing: .03em;
+      text-transform: none; padding-bottom: 2mm; border-bottom: 1px solid var(--line);
+    }
+    .running span:last-child { color: #647383; font-weight: 400; }
+    .folio {
+      color: #536271; font-size: 8pt; letter-spacing: 0; text-transform: none;
+      padding-top: 2mm; border-top: 1px solid var(--line);
+    }
+    .section-label {
+      color: var(--ink); font-size: 17pt; font-weight: 700; letter-spacing: -.02em;
+      text-transform: none; margin-bottom: 3mm;
+    }
+    h1 { color: #1d2b38; font-size: 28pt; text-align: center; letter-spacing: -.025em; }
+    h2 { color: #1d2b38; font-size: 19pt; letter-spacing: -.015em; }
+    h3 { color: #263b4d; font-size: 10.5pt; }
+    .lede { color: #435261; font-size: 10pt; line-height: 1.45; }
+    .card, .card.soft, .card.green {
+      padding: 2.5mm 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: white;
+    }
+    .idea-grid, .grid-2, .grid-3, .agent-grid, .screen-grid { gap: 5mm; }
+    .feature-strip { gap: 4mm; }
+    .feature {
+      min-height: 0; padding: 2mm 0; border-radius: 0; border-bottom: 1px solid var(--line);
+      background: white; font-weight: 600; font-size: 8pt;
+    }
+    .feature b { font-size: 10pt; }
+    .tags { gap: 1mm 4mm; }
+    .tag { padding: 0; border-radius: 0; background: white; color: #384b5c; font-size: 8pt; font-weight: 600; }
+    .cover {
+      display: block; min-height: 0; padding: 4mm 0; color: var(--ink);
+      background: white; border-radius: 0; border-top: 2px solid var(--deep);
+      border-bottom: 1px solid var(--line);
+    }
+    .cover h2 { color: var(--ink); font-size: 20pt; text-align: left; }
+    .cover p, .cover-meta p { color: var(--muted); }
+    .cover-meta {
+      display: grid; grid-template-columns: 24mm 1fr; gap: 1mm 3mm;
+      padding: 3mm 0 0; border: 0;
+    }
+    .cover-meta .label { color: var(--deep); margin: 0; }
+    .cover-meta p { margin: 0; }
+    .architecture { gap: 3mm; }
+    .arch-box {
+      min-height: 23mm; padding: 3mm 2mm; border: 1px solid var(--line);
+      border-radius: 0; background: white;
+    }
+    .arch-box:not(:last-child):after { right: -3.8mm; top: 7mm; color: var(--deep); }
+    .step-num {
+      width: 7mm; height: 7mm; border-radius: 0; color: var(--deep);
+      background: white; border: 1px solid var(--line);
+    }
+    .agent { min-height: 0; padding: 2mm 3mm; border-left: 2px solid #8da7ba; background: white; }
+    .wf-node {
+      padding: 1.5mm 2.5mm; border: 1px solid #aebdca; border-radius: 0;
+      background: white; color: var(--ink);
+    }
+    .wf-node.primary, .wf-node.orange {
+      background: white; border-color: #839cad; color: var(--ink);
+    }
+    .wf-arrow { color: #425f76; }
+    .module { margin-bottom: 3mm; padding-bottom: 2mm; }
+    .module p { font-size: 8.8pt; }
+    .label { color: var(--deep); }
+    th { background: #e8edf1; color: #243746; }
+    tr:nth-child(even) td { background: #f7f8f9; }
+    pre { color: #243746; background: #f2f4f6; border: 1px solid #d6dde3; border-radius: 0; }
+    .screen {
+      min-height: 0; padding: 2.5mm 0; border: 0; border-top: 1px solid var(--line);
+      border-radius: 0; background: white;
+    }
+    .screen-top { display: none; }
+    .screen-bar { display: none; }
+    .screen-chip {
+      padding: 0; margin-right: 2mm; border-radius: 0; background: white;
+      color: #384b5c; font-size: 7.5pt;
+    }
+    .repo-box {
+      margin-top: 5mm; padding: 4mm 0; border-radius: 0; border-top: 2px solid var(--deep);
+      border-bottom: 1px solid var(--line); background: white; color: var(--ink);
+    }
+    .repo-box .label { color: var(--deep); }
+    .repo-box a { color: var(--deep); font-size: 11pt; text-decoration: underline; }
+    .footer-note { color: #5c6873; }
+  </style>
+</head>
+<body>
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>PROJECT DESCRIPTION</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">01 &nbsp; Idea &amp; system requirements</p>
+      <h1>A more thoughtful<br><span class="accent">way to plan a trip.</span></h1>
+      <p class="lede">TravelMind AI brings destination research, stay suggestions, itinerary design, and budget review into one coordinated planning experience.</p>
+      <div class="idea-grid">
+        <div class="card soft">
+          <span class="label">The problem</span>
+          <h3>Planning is scattered</h3>
+          <p>Travelers often compare destinations, lodging, activities, and costs across separate tools. The result can be an itinerary that ignores personal interests, overlooks the budget, or is difficult to adjust as one coherent plan.</p>
+        </div>
+        <div class="card green">
+          <span class="label">What the system does</span>
+          <h3>Specialists work together</h3>
+          <p>A shared travel request flows through specialist agents. Their outputs are combined, checked for missing results, and returned as a saved trip with a day-by-day outline and clearly identified cost estimates.</p>
+        </div>
+      </div>
+      <div class="feature-strip">
+        <div class="feature"><b>01</b>Destination research</div>
+        <div class="feature"><b>02</b>Stay suggestions</div>
+        <div class="feature"><b>03</b>Daily itinerary</div>
+        <div class="feature"><b>04</b>Budget review</div>
+      </div>
+      <div class="grid-2" style="margin-bottom: 5mm">
+        <div>
+          <span class="label">Core requirements</span>
+          <ul class="check-list">
+            <li>Collect dates, destination, travelers, budget, and preferences.</li>
+            <li>Coordinate specialist nodes through a shared LangGraph state.</li>
+            <li>Persist trips, per-agent outputs, and final plans in PostgreSQL.</li>
+          </ul>
+        </div>
+        <div>
+          <span class="label">Product principles</span>
+          <ul class="check-list">
+            <li>Show real workflow status instead of decorative progress.</li>
+            <li>Work with local Ollama, optional OpenAI, or demo fallback.</li>
+            <li>Label generated ideas and prices as estimates, not live facts.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag">FastAPI</span><span class="tag">LangGraph</span><span class="tag">PostgreSQL</span>
+        <span class="tag">React + TypeScript</span><span class="tag">Docker Compose</span>
+      </div>
+      <div class="cover" style="margin-top: 7mm">
+        <div>
+          <span class="label">AI-ASSISTED DEVELOPMENT / PROJECT DESCRIPTION</span>
+          <h2>TravelMind AI</h2>
+          <p>Five specialist agents. One itinerary shaped around the traveler.</p>
+        </div>
+        <div class="cover-meta">
+          <span class="label">PROJECT TYPE</span><p>Multi-agent travel planner</p>
+          <span class="label">STACK</span><p>FastAPI · LangGraph · React · PostgreSQL</p>
+          <span class="label">AI ASSISTANT</span><p>Copilot in VS Code</p>
+        </div>
+      </div>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>1 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>02 &nbsp; SYSTEM ARCHITECTURE</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">02 &nbsp; System architecture</p>
+      <h2>A small, layered system keeps each responsibility clear.</h2>
+      <p class="lede">The browser collects travel preferences; FastAPI validates and stores the request; LangGraph coordinates the specialist work; PostgreSQL keeps the completed plan.</p>
+      <div class="architecture">
+        <div class="arch-box"><strong>◈ Web client</strong><span>React · TypeScript<br>Vite · responsive UI</span></div>
+        <div class="arch-box"><strong>⬡ API &amp; workflow</strong><span>FastAPI · Pydantic<br>LangGraph</span></div>
+        <div class="arch-box"><strong>▤ Data layer</strong><span>SQLAlchemy<br>PostgreSQL · Alembic</span></div>
+        <div class="arch-box"><strong>◇ Runtime</strong><span>Docker Compose<br>Ollama / OpenAI</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="label">Request and result flow</span>
+          <div class="step"><span class="step-num">1</span><span>The user submits destination, dates, party size, budget, and optional interests.</span></div>
+          <div class="step"><span class="step-num">2</span><span><code>POST /api/trips</code> validates the request, saves a trip, and starts asynchronous planning.</span></div>
+          <div class="step"><span class="step-num">3</span><span>The client polls the trip status while the graph runs its specialist nodes.</span></div>
+          <div class="step"><span class="step-num">4</span><span>Agent outputs and the final itinerary are stored and returned by the results endpoint.</span></div>
+        </div>
+        <div class="card soft">
+          <span class="label">Data model</span>
+          <div class="data-row"><strong>trips</strong><span>Travel request, preferences, dates, budget, and overall status.</span></div>
+          <div class="data-row"><strong>agent_results</strong><span>Named specialist output as JSON with execution status.</span></div>
+          <div class="data-row"><strong>itineraries</strong><span>Final plan, estimated total cost, currency, and creation time.</span></div>
+          <p class="small" style="margin-top: 3mm">Trip relationships use foreign keys and cascade deletion for related results.</p>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div class="grid-2">
+        <div>
+          <span class="label">Operational boundaries</span>
+          <ul class="check-list">
+            <li>PostgreSQL persists trip and result records in a Compose volume.</li>
+            <li>Alembic migrations run before the backend starts serving requests.</li>
+            <li>OpenAI credentials stay in backend environment configuration.</li>
+            <li>CORS origins are configured for local frontend access.</li>
+          </ul>
+        </div>
+        <div class="card green">
+          <span class="label">Important implementation note</span>
+          <p>Workflow execution status and LangGraph checkpoints currently use in-process memory. Trip records persist in PostgreSQL, but live per-agent status and checkpoints are not durable across backend restarts or shared across multiple backend replicas.</p>
+        </div>
+      </div>
+      <p class="footer-note">Runtime entry points: <code>frontend/src/App.tsx</code>, <code>backend/app/main.py</code>, <code>backend/app/graph/workflow.py</code>, <code>backend/app/models/trip.py</code>, and <code>docker-compose.yml</code>.</p>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>2 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>03 &nbsp; MULTI-AGENT WORKFLOW</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">03 &nbsp; LangGraph and agent collaboration</p>
+      <h2>Specialists share state; the coordinator assembles their work.</h2>
+      <p class="lede">A compiled LangGraph <code>StateGraph</code> owns the workflow. Independent research branches run in parallel before budget optimization and final consistency handling.</p>
+      <div class="workflow">
+        <div class="wf-row"><span class="wf-node primary">START</span></div>
+        <div class="wf-arrow">↓</div>
+        <div class="wf-row"><span class="wf-node">Validate request</span><span class="wf-node primary">Travel coordinator · route work</span></div>
+        <div class="wf-arrow">↓ &nbsp; parallel research branches</div>
+        <div class="wf-row">
+          <span class="wf-node">Destination research</span>
+          <span class="wf-node">Accommodation</span>
+          <span class="wf-node">Activities &amp; itinerary</span>
+        </div>
+        <div class="wf-arrow">↘ &nbsp;&nbsp;&nbsp;&nbsp; ↓ &nbsp;&nbsp;&nbsp;&nbsp; ↙</div>
+        <div class="wf-row"><span class="wf-node orange">Budget optimization combines specialist state</span></div>
+        <div class="wf-arrow">↓</div>
+        <div class="wf-row"><span class="wf-node">Aggregate results</span><span class="wf-node">Consistency check</span></div>
+        <div class="wf-arrow">↙ missing output &nbsp;&nbsp;&nbsp;&nbsp; complete ↘</div>
+        <div class="wf-row"><span class="wf-node orange">Fallback / replan</span><span class="wf-node primary">Final travel plan</span></div>
+        <div class="wf-arrow">↓</div>
+        <div class="wf-row"><span class="wf-node primary">END</span></div>
+      </div>
+      <div class="agent-grid">
+        <div class="agent"><span class="label">Agent 01</span><h3>Destination Research</h3><p>Builds an overview, attraction ideas, culture, neighborhood suggestions, and practical tips around interests.</p></div>
+        <div class="agent"><span class="label">Agent 02</span><h3>Accommodation</h3><p>Suggests stay types, estimated nightly and total costs, plus suitability, advantages, and caveats.</p></div>
+        <div class="agent"><span class="label">Agent 03</span><h3>Activities &amp; Itinerary</h3><p>Organizes a paced, day-by-day schedule, meal suggestions, and estimated activity costs.</p></div>
+        <div class="agent"><span class="label">Agent 04</span><h3>Budget Optimization</h3><p>Combines lodging, transit, food, activity, and other estimates against the total user budget.</p></div>
+      </div>
+      <div class="card green">
+        <span class="label">Agent 05 · Travel Coordinator</span>
+        <p style="margin:0">The coordinator validates and routes the request, checks specialist results for omissions, and assembles their outputs into the final plan. It does not replace the specialist findings with one monolithic plan-generation call.</p>
+      </div>
+      <p class="small" style="margin-top: 4mm">Graph state is defined in <code>backend/app/graph/state.py</code>. Nodes and conditional consistency routing are compiled in <code>backend/app/graph/workflow.py</code>; specialized logic lives under <code>backend/app/agents/</code>.</p>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>3 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>04 &nbsp; IMPLEMENTATION BY MODULE</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">04 &nbsp; Development process by module</p>
+      <h2>Build each capability at the layer that owns it.</h2>
+      <p class="lede">The project separates user interaction, request validation, agent responsibilities, persistence, and deployment so each part can be tested and understood independently.</p>
+      <div class="module">
+        <div class="module-head"><span class="module-num">MODULE 01</span><h3>Trip request and API boundary</h3></div>
+        <p><b>Approach.</b> Use Pydantic to validate destination, dates, traveler count, positive budget, and currency before storing a request.</p>
+        <p><b>Workflow.</b> The create endpoint persists a queued trip, starts asynchronous planning, and exposes list, detail, status, result, health, and delete endpoints.</p>
+        <p><b>Validation.</b> Schema tests check reversed dates and currency normalization; API behavior should be exercised against a running database.</p>
+      </div>
+      <div class="module">
+        <div class="module-head"><span class="module-num">MODULE 02</span><h3>Shared graph state and specialist agents</h3></div>
+        <p><b>Approach.</b> Give each node an explicit task and a shared typed state; fan out independent research, then feed specialist results into budget review.</p>
+        <p><b>Workflow.</b> Validate → coordinate → research in parallel → optimize budget → aggregate → conditionally replan → assemble final output.</p>
+        <p><b>Validation.</b> Agent demo-output tests and an end-to-end LangGraph test run without a paid LLM call.</p>
+      </div>
+      <div class="module">
+        <div class="module-head"><span class="module-num">MODULE 03</span><h3>LLM provider and data quality</h3></div>
+        <p><b>Approach.</b> Keep provider selection in environment configuration. Ollama can run locally; OpenAI is optional; demo fallback keeps the application usable without either model.</p>
+        <p><b>Workflow.</b> Agent prompts are separate text files; JSON-mode model output is parsed into structured agent data.</p>
+        <p><b>Validation.</b> Results must clearly label generated examples, estimates, or fallback content. No real-time booking availability or verified prices are claimed.</p>
+      </div>
+      <div class="module">
+        <div class="module-head"><span class="module-num">MODULE 04</span><h3>Frontend trip experience</h3></div>
+        <p><b>Approach.</b> Typed React pages cover the home page, trip form, workflow progress, plan results, and saved trips.</p>
+        <p><b>Workflow.</b> Axios calls the API; progress cards poll actual backend agent statuses; results show itinerary, recommendations, and estimates.</p>
+        <p><b>Validation.</b> TypeScript/Vite production build runs as part of the frontend Docker image build.</p>
+      </div>
+      <div class="module">
+        <div class="module-head"><span class="module-num">MODULE 05</span><h3>Persistence and container runtime</h3></div>
+        <p><b>Approach.</b> SQLAlchemy models represent trips and their agent results; Alembic versions the schema.</p>
+        <p><b>Workflow.</b> Compose starts PostgreSQL, waits for its health check, runs backend migrations, then serves the API and frontend.</p>
+        <p><b>Validation.</b> Backend tests are run inside the backend image; a Compose smoke check verifies the web page and <code>/api/health</code>.</p>
+      </div>
+      <div class="card soft">
+        <span class="label">AI assistance</span>
+        <p style="margin:0">Copilot assistance was used to explore code, implement modules, and prepare this report. Code paths, workflow behavior, container startup, and test output were checked rather than treating generated suggestions as proof.</p>
+      </div>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>4 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>05 &nbsp; API, DATA &amp; CONFIGURATION</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">05 &nbsp; API, data &amp; configuration</p>
+      <h2>One request shape, visible status, saved results.</h2>
+      <p class="lede">The API separates trip creation from long-running workflow execution, letting the client check progress and retrieve the final result when ready.</p>
+      <table>
+        <thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td><code>/api/health</code></td><td>API liveness response.</td></tr>
+          <tr><td>POST</td><td><code>/api/trips</code></td><td>Validate, save, and start travel planning (202 Accepted).</td></tr>
+          <tr><td>GET</td><td><code>/api/trips</code></td><td>List previously saved trips.</td></tr>
+          <tr><td>GET</td><td><code>/api/trips/{id}</code></td><td>Read trip details and current stored status.</td></tr>
+          <tr><td>GET</td><td><code>/api/trips/{id}/status</code></td><td>Read workflow and per-agent progress.</td></tr>
+          <tr><td>GET</td><td><code>/api/trips/{id}/results</code></td><td>Retrieve final plan and specialist results.</td></tr>
+          <tr><td>DELETE</td><td><code>/api/trips/{id}</code></td><td>Delete the trip and related records.</td></tr>
+        </tbody>
+      </table>
+      <div class="grid-2" style="margin-top: 5mm">
+        <div class="card">
+          <span class="label">Example travel request</span>
+          <pre>{
+  "destination": "Rome",
+  "departure_date": "2026-12-10",
+  "return_date": "2026-12-14",
+  "travelers": 2,
+  "budget": 600,
+  "currency": "EUR",
+  "interests": ["History", "Food"],
+  "travel_style": "Relaxed"
+}</pre>
+        </div>
+        <div class="card soft">
+          <span class="label">Provider options</span>
+          <div class="data-row"><strong>ollama</strong><span>Local model at the configured Ollama URL; no API subscription required.</span></div>
+          <div class="data-row"><strong>openai</strong><span>OpenAI model; requires a private API key and may incur API charges.</span></div>
+          <div class="data-row"><strong>demo</strong><span>Local illustrative fallbacks; no LLM request is made.</span></div>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div class="grid-2">
+        <div>
+          <span class="label">Environment settings</span>
+          <ul class="check-list">
+            <li><code>LLM_PROVIDER</code> selects <code>ollama</code>, <code>openai</code>, or <code>demo</code>.</li>
+            <li><code>OLLAMA_MODEL</code> selects the model already available in Ollama.</li>
+            <li><code>OPENAI_API_KEY</code> is only needed for the OpenAI provider.</li>
+            <li><code>DATABASE_URL</code> and database credentials are set for Compose.</li>
+          </ul>
+        </div>
+        <div class="card green">
+          <span class="label">Estimates, not bookings</span>
+          <p>Accommodation suggestions, costs, and activity estimates are generated guidance. They are not verified hotel listings, live prices, opening-hour checks, booking confirmations, or real-time route calculations.</p>
+        </div>
+      </div>
+      <p class="small" style="margin-top: 4mm">Full interactive API schema is available at <code>http://localhost:8000/docs</code> when the application is running.</p>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>5 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>06 &nbsp; EXPERIENCE &amp; VALIDATION</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">06 &nbsp; Working experience, challenges &amp; validation</p>
+      <h2>From the first destination idea to a saved trip.</h2>
+      <p class="lede">The interface follows the planning lifecycle. Each screen corresponds to a real application route and API-backed operation; the panels below are illustrative summaries, not screenshots.</p>
+      <div class="screen-grid">
+        <div class="screen">
+          <div class="screen-top"></div><span class="label">01 · Home</span>
+          <h3>Begin with a destination</h3><div class="screen-bar"></div><div class="screen-bar short"></div>
+          <span class="screen-chip">Plan my trip</span>
+          <p class="screen-caption">Welcome, feature overview, and destination inspiration.</p>
+        </div>
+        <div class="screen">
+          <div class="screen-top"></div><span class="label">02 · Create trip</span>
+          <h3>Share the travel details</h3>
+          <div class="screen-bar"></div><div class="screen-bar short"></div><div class="screen-bar"></div>
+          <span class="screen-chip">Dates</span><span class="screen-chip">Budget</span><span class="screen-chip">Interests</span>
+          <p class="screen-caption">Validated dates, party size, currency, preferences, and instructions.</p>
+        </div>
+        <div class="screen">
+          <div class="screen-top"></div><span class="label">03 · Planning progress</span>
+          <h3>Follow the specialist team</h3>
+          <div class="screen-bar"></div><div class="screen-bar"></div><div class="screen-bar short"></div>
+          <span class="screen-chip">Waiting</span><span class="screen-chip">Running</span><span class="screen-chip">Completed</span>
+          <p class="screen-caption">Agent status comes from the trip status endpoint; it is not a fake timer.</p>
+        </div>
+        <div class="screen">
+          <div class="screen-top"></div><span class="label">04 · Results &amp; saved trips</span>
+          <h3>Review and revisit the plan</h3>
+          <div class="screen-bar"></div><div class="screen-bar short"></div><div class="screen-bar"></div>
+          <span class="screen-chip">Itinerary</span><span class="screen-chip">Budget</span><span class="screen-chip">Travel tips</span>
+          <p class="screen-caption">Open persisted results later or delete a saved trip.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <span class="label">Engineering challenges</span>
+          <ul class="check-list">
+            <li><b>Parallel shared state.</b> Ensure concurrent graph branches return only their own updates.</li>
+            <li><b>Real progress.</b> Keep visible statuses tied to the workflow service and report failures.</li>
+            <li><b>Model variability.</b> Parse structured JSON and distinguish fallback estimates from generated output.</li>
+            <li><b>Containers.</b> Coordinate migrations, database readiness, and build-time frontend checks.</li>
+          </ul>
+        </div>
+        <div class="card soft">
+          <span class="label">Validation status</span>
+          <p><b>Backend tests:</b> 7 passed in the last recorded run, covering input rules, demo calculations, provider selection, and full graph completion.</p>
+          <p><b>Compose smoke check:</b> web frontend returned HTTP 200; API health returned <code>{"status":"ok"}</code>.</p>
+          <p class="small">A successful test or health check does not verify destination facts or live travel prices.</p>
+        </div>
+      </div>
+      <div class="card green" style="margin-top: 4mm">
+        <span class="label">Next improvements</span>
+        <p style="margin:0">Persist workflow checkpoints and individual agent events in PostgreSQL; add PostgreSQL-backed API integration tests; add durable worker execution and multi-replica-safe status; integrate opt-in real-world sources for attractions, maps, weather, and travel inventory.</p>
+      </div>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>6 / 7</span></div>
+  </section>
+
+  <section class="sheet">
+    <div class="running"><span>TRAVELMIND AI / AI-ASSISTED DEVELOPMENT</span><span>07 &nbsp; REPOSITORY &amp; QUICK START</span></div>
+    <div style="padding-top: 7mm">
+      <p class="section-label">07 &nbsp; Running the project and source repository</p>
+      <h2>Start the stack, then open the planner.</h2>
+      <p class="lede">The project is packaged for local use with Docker Compose. PostgreSQL data stays in a named volume when containers are stopped.</p>
+      <div class="card soft">
+        <span class="label">First-time setup · PowerShell</span>
+        <pre>Copy-Item .env.example .env
+# Optional local model (install Ollama first):
+ollama pull llama3.2:3b
+# Set LLM_PROVIDER=ollama in .env
+docker compose up --build</pre>
+        <p style="margin: 2mm 0"><b>Application:</b> <code>http://localhost:5173</code> &nbsp;·&nbsp; <b>API docs:</b> <code>http://localhost:8000/docs</code></p>
+        <p style="margin:0"><b>Stop services:</b> <code>docker compose down</code></p>
+      </div>
+      <div class="grid-2" style="margin-top: 5mm">
+        <div>
+          <span class="label">Local Ollama route</span>
+          <ol style="padding-left: 5mm; margin-top: 1mm">
+            <li>Install Ollama for Windows and keep it running.</li>
+            <li>Download the model with <code>ollama pull llama3.2:3b</code>.</li>
+            <li>Set <code>LLM_PROVIDER=ollama</code> and <code>OLLAMA_MODEL=llama3.2:3b</code> in <code>.env</code>.</li>
+            <li>Recreate the backend after config changes: <code>docker compose up -d --force-recreate backend</code>.</li>
+          </ol>
+          <p class="small">If the model service is unavailable, the application may show labeled demo fallback responses. Check the backend logs and ensure Ollama is reachable from Docker.</p>
+        </div>
+        <div>
+          <span class="label">Repository and source layout</span>
+          <p>Backend agents, graph, API, database models, and tests are under <code>backend/</code>. The React application is under <code>frontend/</code>. Compose and example environment settings are at the project root.</p>
+          <p>Never commit the actual <code>.env</code>; it is ignored by Git. The tracked <code>.env.example</code> contains placeholders only.</p>
+        </div>
+      </div>
+      <div class="repo-box">
+        <span class="label">PUBLIC PROJECT REPOSITORY</span><br>
+        <a href="https://github.com/AAssenova/TravelPlanner">github.com/AAssenova/TravelPlanner</a>
+        <p style="margin: 3mm 0 0">The repository contains the FastAPI and LangGraph backend, React and TypeScript frontend, PostgreSQL migrations, Docker configuration, tests, and setup instructions.</p>
+      </div>
+      <div class="rule"></div>
+      <div class="grid-2">
+        <div>
+          <span class="label">Automated checks</span>
+          <pre>cd backend
+python -m pytest -q
+
+cd frontend
+npm install
+npm run build</pre>
+        </div>
+        <div>
+          <span class="label">Notes for reviewers</span>
+          <p>The default local-model route does not require OpenAI credentials. Model downloads require internet, local disk space, and sufficient memory. OpenAI API use is optional and may be billed separately.</p>
+          <p>Generated recommendations support planning; confirm current requirements, opening hours, route conditions, prices, and reservations with authoritative providers.</p>
+        </div>
+      </div>
+      <p class="footer-note">TravelMind AI · Multi-Agent Intelligent Travel Planner · Project description prepared November 2026.</p>
+    </div>
+    <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>7 / 7</span></div>
+  </section>
+</body>
+</html>
