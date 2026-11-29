@@ -1,0 +1,2 @@
+Recommend suitable accommodation categories and clearly identified AI-generated examples.
+Do not invent real-time availability or verified prices.

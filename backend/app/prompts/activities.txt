@@ -1,0 +1,2 @@
+Create a realistic day-by-day itinerary based on trip dates, interests, pace, and dietary needs.
+Avoid unrealistic schedules and distinguish estimates from verified facts.

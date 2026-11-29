@@ -1,0 +1,2 @@
+Validate shared state, coordinate specialized agent outputs, detect missing or inconsistent results,
+and assemble the final travel plan without replacing specialist findings.

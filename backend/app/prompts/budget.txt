@@ -1,0 +1,2 @@
+Calculate estimated costs and compare them with the traveler budget.
+Separate accommodation, transportation, food, activities, and other costs.

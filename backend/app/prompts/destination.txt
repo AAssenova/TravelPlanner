@@ -1,0 +1,2 @@
+Analyze the destination and user preferences. Return useful, realistic destination guidance.
+Clearly label estimates and avoid claims of live availability or verified pricing.
