@@ -24,11 +24,21 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      RAG_EMBEDDING_PROVIDER: ${RAG_EMBEDDING_PROVIDER:-ollama}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-text-embedding-3-small}
+      RAG_PDF_PATH: ${RAG_PDF_PATH:-/knowledge_base/07.LangChain-Memory-Human-Loop.pdf}
+      RAG_CHROMA_PATH: /data/chroma
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./backend:/app
+      - rag_index:/data/chroma
+      - type: bind
+        source: ${RAG_PDF_DIRECTORY:-./knowledge_base}
+        target: /knowledge_base
+        read_only: true
     ports:
       - "8000:8000"
     depends_on:
@@ -47,3 +57,4 @@ services:
 
 volumes:
   postgres_data:
+  rag_index:

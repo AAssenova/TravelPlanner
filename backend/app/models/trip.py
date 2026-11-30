@@ -52,5 +52,6 @@ class Itinerary(Base):
     itinerary_data: Mapped[dict] = mapped_column(JSON, nullable=False)
     estimated_total_cost: Mapped[float] = mapped_column(Float, nullable=False)
     currency: Mapped[str] = mapped_column(String(10), nullable=False)
+    review_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
     trip: Mapped["Trip"] = relationship(back_populates="itinerary")

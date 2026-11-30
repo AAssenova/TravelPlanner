@@ -18,6 +18,13 @@ class LLMService:
                 temperature=0.4,
                 model_kwargs={"response_format": {"type": "json_object"}},
             )
+            self.text_model = ChatOpenAI(
+                model=settings.ollama_model,
+                base_url=settings.ollama_base_url,
+                api_key="ollama",
+                temperature=0.4,
+                max_tokens=128,
+            )
         elif provider == "openai":
             self.enabled = bool(settings.openai_api_key)
             self.model = ChatOpenAI(
@@ -26,9 +33,16 @@ class LLMService:
                 temperature=0.4,
                 model_kwargs={"response_format": {"type": "json_object"}},
             ) if self.enabled else None
+            self.text_model = ChatOpenAI(
+                model=settings.openai_model,
+                api_key=settings.openai_api_key,
+                temperature=0.4,
+                max_tokens=128,
+            ) if self.enabled else None
         elif provider == "demo":
             self.enabled = False
             self.model = None
+            self.text_model = None
         else:
             raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider}")
 

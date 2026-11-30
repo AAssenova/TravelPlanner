@@ -13,3 +13,5 @@ class TravelState(TypedDict, total=False):
     aggregation_complete: bool
     consistency: dict
     final_plan: dict
+    review_decision: dict
+    review_outcome: dict

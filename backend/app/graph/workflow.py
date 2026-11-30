@@ -13,6 +13,10 @@ from app.agents.coordinator_agent import (
     consistency_node,
     replanning_node,
     final_node,
+    human_review_node,
+    revise_plan_node,
+    approve_plan_node,
+    reject_plan_node,
 )
 
 
@@ -33,7 +37,16 @@ async def budget_node(state: TravelState):
 
 
 def needs_replanning(state: TravelState) -> str:
-    return "replanning" if state.get("consistency", {}).get("status") == "replanning_required" else "final"
+    return "replanning" if state.get("consistency", {}).get("status") == "replanning_required" else "draft"
+
+
+def review_route(state: TravelState) -> str:
+    decision = state.get("review_decision", {}).get("decision")
+    return {
+        "approve": "approve",
+        "revise": "revise",
+        "reject": "reject",
+    }.get(decision, "reject")
 
 
 def build_workflow():
@@ -47,7 +60,11 @@ def build_workflow():
     graph.add_node("aggregate", aggregation_node)
     graph.add_node("validate_consistency", consistency_node)
     graph.add_node("replanning", replanning_node)
-    graph.add_node("final", final_node)
+    graph.add_node("compose_draft", final_node)
+    graph.add_node("human_review", human_review_node)
+    graph.add_node("revise_draft", revise_plan_node)
+    graph.add_node("approve_plan", approve_plan_node)
+    graph.add_node("reject_plan", reject_plan_node)
 
     graph.add_edge(START, "validate")
     graph.add_edge("validate", "coordinator")
@@ -59,9 +76,21 @@ def build_workflow():
     graph.add_edge("build_itinerary", "optimize_budget")
     graph.add_edge("optimize_budget", "aggregate")
     graph.add_edge("aggregate", "validate_consistency")
-    graph.add_conditional_edges("validate_consistency", needs_replanning, {"replanning": "replanning", "final": "final"})
-    graph.add_edge("replanning", "final")
-    graph.add_edge("final", END)
+    graph.add_conditional_edges(
+        "validate_consistency",
+        needs_replanning,
+        {"replanning": "replanning", "draft": "compose_draft"},
+    )
+    graph.add_edge("replanning", "compose_draft")
+    graph.add_edge("compose_draft", "human_review")
+    graph.add_conditional_edges(
+        "human_review",
+        review_route,
+        {"approve": "approve_plan", "revise": "revise_draft", "reject": "reject_plan"},
+    )
+    graph.add_edge("revise_draft", "human_review")
+    graph.add_edge("approve_plan", END)
+    graph.add_edge("reject_plan", END)
     return graph.compile(checkpointer=MemorySaver())
 
 

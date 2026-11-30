@@ -4,7 +4,9 @@ import pytest
 from app.agents.budget_agent import _demo_result
 from app.agents.destination_agent import _demo_result as destination_demo
 from app.agents.activities_agent import _demo_result as activities_demo
+from app.services.llm_service import llm_service
 from app.graph.workflow import workflow
+from langgraph.types import Command
 
 
 def trip_request():
@@ -36,11 +38,39 @@ def test_activity_and_budget_calculation():
 
 
 @pytest.mark.asyncio
-async def test_complete_langgraph_workflow():
+async def test_human_review_approval_and_revision_paths(monkeypatch):
+    monkeypatch.setattr(llm_service, "enabled", False)
     state = {"request": trip_request(), "trip_id": "test-trip"}
-    result = await workflow.ainvoke(state, {"configurable": {"thread_id": "test-trip"}})
-    assert result["final_plan"]
-    assert result["destination"]
-    assert result["accommodation"]
-    assert result["activities"]
-    assert result["budget"]
+    config = {"configurable": {"thread_id": "test-trip"}}
+    draft = await workflow.ainvoke(state, config)
+    assert workflow.get_state(config).next == ("human_review",)
+    assert draft["final_plan"]
+
+    revised = await workflow.ainvoke(
+        Command(resume={"decision": "revise", "feedback": "Make the pace more relaxed"}),
+        config,
+    )
+    assert workflow.get_state(config).next == ("human_review",)
+    assert revised["final_plan"]["traveler_review_feedback"] == "Make the pace more relaxed"
+
+    approved = await workflow.ainvoke(
+        Command(resume={"decision": "approve"}),
+        config,
+    )
+    assert approved["review_outcome"]["decision"] == "approved"
+    assert approved["destination"]
+    assert approved["accommodation"]
+    assert approved["activities"]
+    assert approved["budget"]
+
+
+@pytest.mark.asyncio
+async def test_human_review_rejection_path(monkeypatch):
+    monkeypatch.setattr(llm_service, "enabled", False)
+    config = {"configurable": {"thread_id": "reject-trip"}}
+    await workflow.ainvoke({"request": trip_request(), "trip_id": "reject-trip"}, config)
+    result = await workflow.ainvoke(
+        Command(resume={"decision": "reject"}),
+        config,
+    )
+    assert result["review_outcome"]["decision"] == "rejected"

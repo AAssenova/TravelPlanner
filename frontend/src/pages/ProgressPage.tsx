@@ -24,9 +24,11 @@ export default function ProgressPage() {
       try {
         const next = await getStatus(id);
         if (!stopped) setStatus(next);
-        if (next.status === "completed") {
+        if (next.status === "awaiting_review") {
+          navigate(`/review/${id}`);
+        } else if (next.status === "completed") {
           setTimeout(() => navigate(`/results/${id}`), 700);
-        } else if (next.status !== "failed") {
+        } else if (next.status !== "failed" && next.status !== "rejected") {
           setTimeout(poll, 1200);
         }
       } catch {

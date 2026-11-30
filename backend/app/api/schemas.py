@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -62,3 +62,29 @@ class TripResults(BaseModel):
     trip: TripSummary
     final_plan: dict | None
     agent_results: list[AgentResultResponse]
+    review_status: str | None = None
+
+
+class TripReview(BaseModel):
+    decision: Literal["approve", "revise", "reject"]
+    feedback: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def require_revision_feedback(self):
+        if self.decision == "revise" and not (self.feedback or "").strip():
+            raise ValueError("feedback is required when decision is revise")
+        return self
+
+
+class KnowledgeChatRequest(BaseModel):
+    thread_id: UUID
+    question: str = Field(min_length=2, max_length=4000)
+
+
+class KnowledgeChatResponse(BaseModel):
+    thread_id: UUID
+    answer: str
+    sources: list[dict]
+    tool_usage: list[str]
+    calculation: str | None
+    model_provider: str

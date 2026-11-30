@@ -26,9 +26,11 @@ export default function MyTripsPage() {
             <article key={trip.id} className="trip-row">
               <div className="trip-destination"><span className="trip-pin"><MapPin /></span><div><b>{trip.destination}</b><small><CalendarDays size={13} /> {trip.departure_date} — {trip.return_date}</small></div></div>
               <div className="trip-budget"><small>Budget</small><b>{trip.currency} {trip.budget}</b></div>
-              <span className={`status ${trip.status}`}>{trip.status}</span>
+              <span className={`status ${trip.status}`}>{trip.status.replace("_", " ")}</span>
               <div className="trip-actions">
-                {trip.status === "completed" ? <Link className="secondary" to={`/results/${trip.id}`}>Open</Link> : trip.status === "planning" ? <Link className="secondary" to={`/progress/${trip.id}`}>View progress</Link> : null}
+                {trip.status === "completed" ? <Link className="secondary" to={`/results/${trip.id}`}>Open</Link> : null}
+                {trip.status === "awaiting_review" ? <Link className="secondary" to={`/review/${trip.id}`}>Review draft</Link> : null}
+                {trip.status === "planning" ? <Link className="secondary" to={`/progress/${trip.id}`}>View progress</Link> : null}
                 <button className="icon-button" aria-label="Delete trip" onClick={() => remove(trip.id)}><Trash2 size={17} /></button>
               </div>
             </article>

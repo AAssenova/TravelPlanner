@@ -133,6 +133,7 @@ textarea { min-height: 90px; resize: vertical; }
 .trip-budget small { color: #7b8881; }
 .status { justify-self: start; border-radius: 999px; background: #edf2e9; padding: 6px 9px; text-transform: capitalize; font-size: 12px; }
 .status.completed { background: #dcecdf; color: #3f7257; }
+.status.awaiting_review { background: #fff0d6; color: #815d22; }
 .status.failed { background: #fde8e2; color: #9b402c; }
 .trip-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .trip-actions .secondary { min-height: 40px; }
@@ -153,4 +154,58 @@ textarea { min-height: 90px; resize: vertical; }
   .results-hero { align-items: flex-start; flex-direction: column; gap: 20px; padding: 32px 24px; }
   .trip-row { grid-template-columns: 1fr auto; }
   .trip-budget, .status { display: none; }
+}
+
+.knowledge-shell, .review-shell { max-width: 980px; margin: auto; padding: 45px 24px 80px; }
+.knowledge-heading, .review-heading { text-align: center; margin-bottom: 28px; }
+.knowledge-heading h1, .review-heading h1 { font-family: Manrope; font-size: clamp(38px, 5vw, 54px); letter-spacing: -.05em; margin: 12px 0; }
+.knowledge-heading p, .review-heading p { max-width: 680px; margin: 0 auto; color: #718078; line-height: 1.65; }
+.knowledge-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; color: #607068; font-size: 12px; margin-top: 16px; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #d18863; }
+.status-dot.ready { background: #4a8b68; }
+.knowledge-model { border-left: 1px solid #d5ddd6; padding-left: 9px; }
+.knowledge-panel, .review-card { background: #fff; border: 1px solid #e1e6df; border-radius: 18px; padding: 20px; box-shadow: 0 10px 28px rgba(27,52,40,.04); }
+.knowledge-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #edf0eb; color: #64736c; font-size: 13px; }
+.knowledge-toolbar > div { display: flex; align-items: center; gap: 8px; }
+.knowledge-toolbar .secondary { min-height: 38px; padding: 0 14px; font-size: 12px; }
+.knowledge-welcome { padding: 26px 4px; }
+.knowledge-welcome h2, .review-card h2 { font-family: Manrope; font-size: 20px; margin-bottom: 7px; }
+.knowledge-welcome p { color: #718078; font-size: 13px; line-height: 1.55; }
+.question-examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.question-examples button { border: 1px solid #dce3dc; background: #f9faf7; border-radius: 999px; padding: 8px 12px; cursor: pointer; color: #496257; font-size: 12px; }
+.question-examples button:hover { border-color: #9bab9f; background: #edf2e9; }
+.chat-messages { display: flex; flex-direction: column; gap: 12px; max-height: 55vh; overflow-y: auto; padding: 10px 0; }
+.chat-message { max-width: 88%; padding: 13px 15px; border-radius: 14px; line-height: 1.55; }
+.chat-message.user { align-self: flex-end; background: #17372d; color: white; }
+.chat-message.assistant { align-self: flex-start; background: #f2f5ef; color: #243b31; }
+.chat-message p { white-space: pre-wrap; margin: 5px 0; }
+.chat-role { display: block; font-size: 11px; font-weight: 800; opacity: .76; }
+.chat-meta { font-size: 11px; color: #677970; border-top: 1px solid rgba(85,109,96,.18); padding-top: 7px; margin-top: 8px; overflow-wrap: anywhere; }
+.chat-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; color: #78857f; font-size: 13px; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; border-top: 1px solid #edf0eb; padding-top: 14px; }
+.chat-form textarea { resize: vertical; min-height: 54px; }
+.chat-form .primary { min-height: 48px; }
+.primary:disabled, .secondary:disabled { opacity: .55; cursor: not-allowed; }
+.knowledge-footnote { display: flex; align-items: center; gap: 6px; margin-top: 11px; color: #849088; font-size: 11px; }
+.review-shell { max-width: 940px; }
+.review-card { padding: 24px; }
+.review-summary { color: #61716a; line-height: 1.6; }
+.review-card details { margin: 16px 0; border-top: 1px solid #e6ebe5; padding-top: 12px; }
+.review-card summary { cursor: pointer; font-weight: 800; }
+.plan-json { max-height: 430px; overflow: auto; margin-top: 12px; font-size: 11px; }
+.review-card label { margin: 18px 0 8px; }
+.review-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+.review-actions .secondary, .review-actions .primary { min-height: 43px; padding: 0 15px; }
+.review-actions .reject { color: #9b402c; }
+@media (max-width: 800px) {
+  .nav nav { gap: 8px; font-size: 12px; }
+  .nav nav a { display: inline-flex; align-items: center; gap: 3px; }
+  .knowledge-shell, .review-shell { padding: 30px 14px 60px; }
+  .knowledge-panel, .review-card { padding: 14px; }
+  .knowledge-toolbar { align-items: flex-start; flex-direction: column; }
+  .chat-form { grid-template-columns: 1fr; }
+  .chat-form .primary { width: 100%; }
+  .chat-message { max-width: 100%; }
+  .review-actions { flex-direction: column-reverse; }
+  .review-actions button { width: 100%; }
 }

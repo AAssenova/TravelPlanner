@@ -10,6 +10,8 @@ TravelMind AI is a full-stack, containerized multi-agent travel planner built wi
 ## Features
 
 - Five-agent LangGraph workflow with validation, parallel specialist research, aggregation, consistency checks, replanning, and final output
+- Human review checkpoint to approve, request revisions to, or reject each generated trip draft before it is finalized
+- Separate course-concepts assistant with PDF-grounded retrieval, page references, conversation-thread memory, and a safe arithmetic tool
 - Real-time workflow status cards connected to backend execution state
 - PostgreSQL persistence for trips, agent results, and itineraries
 - REST API with Pydantic validation
@@ -34,8 +36,12 @@ flowchart LR
     B --> AGG[Aggregation]
     AGG --> CV[Consistency Validation]
     CV -->|Missing result| RP[Replanning]
-    CV -->|Valid| FP[Final Travel Plan]
-    RP --> FP
+    CV -->|Valid| DRAFT[Draft Itinerary]
+    RP --> DRAFT
+    DRAFT --> REVIEW{Human review}
+    REVIEW -->|Revise| DRAFT
+    REVIEW -->|Approve| FP[Final Travel Plan]
+    REVIEW -->|Reject| DONE[Rejected]
     FP --> DB
 ```
 
@@ -54,18 +60,41 @@ flowchart TD
     B --> AG[Result Aggregation]
     AG --> CV[Consistency Validation]
     CV -->|Missing or inconsistent| RP[Replanning]
-    CV -->|Complete| F[Final Travel Plan]
-    RP --> F
+    CV -->|Complete| D[Draft itinerary]
+    RP --> D
+    D --> H{Human review}
+    H -->|Revise with feedback| R[Revise draft]
+    R --> H
+    H -->|Approve| F[Final travel plan]
+    H -->|Reject| X[Rejected]
     F --> END
+    X --> END
 ```
 
 The three specialist research branches execute in the graph's parallel fan-out, after which the budget agent combines state from the branch results. Individual outputs are persisted in the `agent_results` table and the coordinator assembles specialist findings into the final itinerary.
+
+## Course concepts assistant
+
+The **AI course helper** is separate from trip planning. It retrieves passages from the configured lecture PDF using Chroma vector search and adds source page numbers to its responses. A calculator tool handles explicitly requested basic arithmetic. LangGraph checkpoints associate follow-up questions with the browser's conversation thread ID; these checkpoints are held in memory and are cleared when the backend restarts.
+
+The lecture PDF is a local input and is intentionally not included in the repository. Copy it into the ignored `knowledge_base` folder, or set `RAG_PDF_DIRECTORY` in your local `.env` to the host folder containing the PDF. Keep `RAG_PDF_PATH` set to the matching path inside the container. For the default filename and mount, the container path is `/knowledge_base/07.LangChain-Memory-Human-Loop.pdf`. The backend mounts that folder read-only and stores the vector index in the `rag_index` Docker volume.
+
+On Windows, use a Compose-compatible path in `.env`, for example `RAG_PDF_DIRECTORY=C:/Users/your-name/Documents/course-pdfs`. Set it to the folder containing the configured PDF filename, not to the PDF file itself.
+
+With the default settings, local Ollama must be running with both the configured chat model and the `nomic-embed-text` embedding model downloaded:
+
+```powershell
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+If the PDF is unavailable, the assistant reports a service error rather than fabricating a grounded answer. Without an enabled chat model, it can still return the retrieved passages and citations.
 
 ## Data model
 
 - `trips`: user travel request and execution status
 - `agent_results`: JSON result and status for each agent
-- `itineraries`: final JSON plan and estimated total cost
+- `itineraries`: draft or final JSON plan, estimated total cost, and review status
 
 ## Start with Docker
 
@@ -114,6 +143,12 @@ Database content remains in the `postgres_data` Docker volume. Remove it explici
 | `LLM_PROVIDER` | `ollama`, `openai`, or `demo` | `ollama` |
 | `OLLAMA_BASE_URL` | Ollama server URL visible from backend container | `http://host.docker.internal:11434` |
 | `OLLAMA_MODEL` | Model downloaded in Ollama | `llama3.2:3b` |
+| `OLLAMA_EMBEDDING_MODEL` | Embedding model downloaded in Ollama | `nomic-embed-text` |
+| `RAG_EMBEDDING_PROVIDER` | `ollama` or `openai` vector embeddings provider | `ollama` |
+| `RAG_EMBEDDING_MODEL` | OpenAI embedding model when that provider is selected | `text-embedding-3-small` |
+| `RAG_PDF_DIRECTORY` | Host directory mounted read-only for the course PDF | `./knowledge_base` |
+| `RAG_PDF_PATH` | PDF path inside the backend container | `/knowledge_base/07.LangChain-Memory-Human-Loop.pdf` |
+| `RAG_CHROMA_PATH` | Persistent Chroma index path inside the container | `/data/chroma` |
 | `OPENAI_API_KEY` | Required only when `LLM_PROVIDER=openai` | Empty |
 | `OPENAI_MODEL` | Configurable model name | `gpt-4o-mini` |
 | `CORS_ORIGINS` | Allowed frontend origins | Local ports |
@@ -130,6 +165,9 @@ Database content remains in the `postgres_data` Docker volume. Remove it explici
 | DELETE | `/api/trips/{id}` | Delete trip and related records |
 | GET | `/api/trips/{id}/status` | Get workflow progress |
 | GET | `/api/trips/{id}/results` | Get final plan and agent results |
+| POST | `/api/trips/{id}/review` | Approve, revise, or reject a draft itinerary |
+| GET | `/api/knowledge/status` | Check PDF and model configuration |
+| POST | `/api/knowledge/chat` | Ask a question grounded in the configured PDF |
 
 Example request:
 
@@ -149,12 +187,10 @@ Example request:
 
 ## Running tests
 
-Backend tests use demo LLM behavior and do not require paid API calls:
+Backend tests use demo LLM behavior and do not require paid API calls. With the Compose backend running:
 
 ```powershell
-cd backend
-python -m pip install -r requirements.txt
-python -m pytest -q
+docker compose exec backend python -m pytest -q
 ```
 
 Frontend build:

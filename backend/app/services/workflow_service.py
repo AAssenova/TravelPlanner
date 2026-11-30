@@ -1,7 +1,8 @@
 import asyncio
-from datetime import datetime
 from uuid import UUID
 
+from fastapi import HTTPException
+from langgraph.types import Command
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -18,6 +19,11 @@ AGENT_NAMES = {
 }
 
 workflow_status: dict[str, dict] = {}
+
+
+def _review_checkpoint_pending(thread_id: str) -> bool:
+    checkpoint = workflow.get_state({"configurable": {"thread_id": thread_id}})
+    return "human_review" in checkpoint.next
 
 
 def create_and_start_trip(db: Session, payload) -> Trip:
@@ -89,40 +95,22 @@ async def run_workflow(trip_id: str) -> None:
         status["agents"]["Activities and Itinerary Agent"] = "Running"
         result = await workflow.ainvoke(state, {"configurable": {"thread_id": trip_id}})
 
-        status["agents"]["Destination Research Agent"] = "Completed"
-        status["agents"]["Accommodation Agent"] = "Completed"
-        status["agents"]["Activities and Itinerary Agent"] = "Completed"
-        status["agents"]["Budget Optimization Agent"] = "Completed"
+        _persist_agent_results(db, trip, result)
+        if _review_checkpoint_pending(trip_id):
+            _save_itinerary(db, trip, result, "pending")
+            trip.status = "awaiting_review"
+            status["status"] = "awaiting_review"
+            status["agents"]["Destination Research Agent"] = "Completed"
+            status["agents"]["Accommodation Agent"] = "Completed"
+            status["agents"]["Activities and Itinerary Agent"] = "Completed"
+            status["agents"]["Budget Optimization Agent"] = "Completed"
+            status["agents"]["Travel Coordinator Agent"] = "Awaiting review"
+            db.commit()
+            return
 
-        db.query(AgentResult).filter(AgentResult.trip_id == trip.id).delete()
-        for name, key in (
-            ("Destination Research Agent", "destination"),
-            ("Accommodation Agent", "accommodation"),
-            ("Activities and Itinerary Agent", "activities"),
-            ("Budget Optimization Agent", "budget"),
-            ("Travel Coordinator Agent", "final_plan"),
-        ):
-            db.add(AgentResult(
-                trip_id=trip.id,
-                agent_name=name,
-                result_data=result.get(key, {}),
-                execution_status="Completed",
-            ))
-
-        final_plan = result.get("final_plan", {})
-        db.query(Itinerary).filter(Itinerary.trip_id == trip.id).delete()
-        total = result.get("budget", {}).get("total_estimated", trip.budget)
-        db.add(Itinerary(
-            trip_id=trip.id,
-            itinerary_data=final_plan,
-            estimated_total_cost=float(total),
-            currency=trip.currency,
-        ))
-        trip.status = "completed"
-        db.commit()
-        status["status"] = "completed"
-        status["agents"]["Travel Coordinator Agent"] = "Completed"
+        raise RuntimeError("Travel workflow ended without pausing for human review")
     except Exception as exc:
+        db.rollback()
         trip = db.get(Trip, UUID(trip_id))
         if trip:
             trip.status = "failed"
@@ -137,13 +125,127 @@ async def run_workflow(trip_id: str) -> None:
         db.close()
 
 
-def get_status(trip_id: UUID) -> dict:
-    return workflow_status.get(str(trip_id), {
+def _persist_agent_results(
+    db: Session,
+    trip: Trip,
+    result: dict,
+    coordinator_status: str = "Awaiting review",
+) -> None:
+    db.query(AgentResult).filter(AgentResult.trip_id == trip.id).delete()
+    for name, key in (
+        ("Destination Research Agent", "destination"),
+        ("Accommodation Agent", "accommodation"),
+        ("Activities and Itinerary Agent", "activities"),
+        ("Budget Optimization Agent", "budget"),
+        ("Travel Coordinator Agent", "final_plan"),
+    ):
+        if result.get(key):
+            db.add(AgentResult(
+                trip_id=trip.id,
+                agent_name=name,
+                result_data=result[key],
+                execution_status=coordinator_status if key == "final_plan" else "Completed",
+            ))
+
+
+def _save_itinerary(db: Session, trip: Trip, result: dict, review_status: str) -> Itinerary:
+    itinerary = db.query(Itinerary).filter(Itinerary.trip_id == trip.id).first()
+    if itinerary is None:
+        itinerary = Itinerary(
+            trip_id=trip.id,
+            itinerary_data=result.get("final_plan", {}),
+            estimated_total_cost=float(result.get("budget", {}).get("total_estimated", trip.budget)),
+            currency=trip.currency,
+            review_status=review_status,
+        )
+        db.add(itinerary)
+    else:
+        itinerary.itinerary_data = result.get("final_plan", {})
+        itinerary.estimated_total_cost = float(result.get("budget", {}).get("total_estimated", trip.budget))
+        itinerary.review_status = review_status
+    return itinerary
+
+
+async def review_trip(db: Session, trip_id: UUID, decision: str, feedback: str | None) -> dict:
+    trip = db.get(Trip, trip_id)
+    itinerary = db.query(Itinerary).filter(Itinerary.trip_id == trip_id).first()
+    if not trip or not itinerary:
+        raise HTTPException(404, "Trip draft not found")
+    if trip.status != "awaiting_review" or itinerary.review_status != "pending":
+        raise HTTPException(409, "This trip is not waiting for review")
+
+    thread_id = str(trip_id)
+    thread_config = {"configurable": {"thread_id": thread_id}}
+    try:
+        result = await workflow.ainvoke(
+            Command(resume={"decision": decision, "feedback": feedback}),
+            thread_config,
+        )
+    except Exception as exc:
+        raise HTTPException(503, f"Could not resume trip review: {exc}") from exc
+
+    if decision == "revise" and _review_checkpoint_pending(thread_id):
+        _persist_agent_results(db, trip, result)
+        _save_itinerary(db, trip, result, "pending")
+        trip.status = "awaiting_review"
+        _set_workflow_status(str(trip_id), "awaiting_review", "Awaiting review")
+        db.commit()
+        return {"trip_id": trip_id, "status": trip.status, "review_status": "pending", "draft": itinerary.itinerary_data}
+
+    if _review_checkpoint_pending(thread_id):
+        raise HTTPException(500, "Review workflow paused unexpectedly")
+
+    itinerary.itinerary_data = result.get("final_plan", itinerary.itinerary_data)
+    itinerary.review_status = "approved" if decision == "approve" else "rejected"
+    trip.status = "completed" if decision == "approve" else "rejected"
+    _persist_agent_results(
+        db,
+        trip,
+        result,
+        coordinator_status="Completed" if decision == "approve" else "Rejected",
+    )
+    db.commit()
+
+    status_text = "completed" if decision == "approve" else "rejected"
+    _set_workflow_status(str(trip_id), status_text, "Completed" if decision == "approve" else "Rejected")
+    return {
         "trip_id": trip_id,
-        "status": "unknown",
-        "agents": {name: "Waiting" for name in AGENT_NAMES},
+        "status": trip.status,
+        "review_status": itinerary.review_status,
+        "draft": itinerary.itinerary_data,
+    }
+
+
+def _set_workflow_status(trip_id: str, status: str, coordinator_status: str) -> None:
+    if trip_id in workflow_status:
+        workflow_status[trip_id]["status"] = status
+        workflow_status[trip_id]["agents"]["Travel Coordinator Agent"] = coordinator_status
+
+
+def get_status(trip_id: UUID, db: Session | None = None) -> dict:
+    current = workflow_status.get(str(trip_id))
+    if current:
+        return current
+    trip = db.get(Trip, trip_id) if db else None
+    status = trip.status if trip else "unknown"
+    coordinator = {
+        "completed": "Completed",
+        "awaiting_review": "Awaiting review",
+        "rejected": "Rejected",
+        "failed": "Failed",
+    }.get(status, "Waiting")
+    return {
+        "trip_id": trip_id,
+        "status": status,
+        "agents": {
+            "Destination Research Agent": "Completed" if status in {"awaiting_review", "completed", "rejected"} else "Waiting",
+            "Accommodation Agent": "Completed" if status in {"awaiting_review", "completed", "rejected"} else "Waiting",
+            "Activities and Itinerary Agent": "Completed" if status in {"awaiting_review", "completed", "rejected"} else "Waiting",
+            "Budget Optimization Agent": "Completed" if status in {"awaiting_review", "completed", "rejected"} else "Waiting",
+            "Travel Coordinator Agent": coordinator,
+        },
         "error": None,
-    })
+    }
 
 
 def get_trip_results(db: Session, trip_id: UUID) -> dict:
@@ -153,6 +255,7 @@ def get_trip_results(db: Session, trip_id: UUID) -> dict:
     return {
         "trip": trip,
         "final_plan": final.itinerary_data if final else None,
+        "review_status": final.review_status if final else None,
         "agent_results": [
             {
                 "agent_name": item.agent_name,

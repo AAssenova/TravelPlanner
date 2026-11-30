@@ -222,7 +222,7 @@
     <div style="padding-top: 7mm">
       <p class="section-label">01 &nbsp; Idea &amp; system requirements</p>
       <h1>A more thoughtful<br><span class="accent">way to plan a trip.</span></h1>
-      <p class="lede">TravelMind AI brings destination research, stay suggestions, itinerary design, and budget review into one coordinated planning experience.</p>
+      <p class="lede">TravelMind AI brings coordinated trip research and budget review together with a human approval checkpoint and a separate, document-grounded AI concepts helper.</p>
       <div class="idea-grid">
         <div class="card soft">
           <span class="label">The problem</span>
@@ -232,14 +232,14 @@
         <div class="card green">
           <span class="label">What the system does</span>
           <h3>Specialists work together</h3>
-          <p>A shared travel request flows through specialist agents. Their outputs are combined, checked for missing results, and returned as a saved trip with a day-by-day outline and clearly identified cost estimates.</p>
+          <p>A shared travel request flows through specialist agents. Their draft is checked and presented for human approval, revision, or rejection before an approved plan is finalized and saved.</p>
         </div>
       </div>
       <div class="feature-strip">
-        <div class="feature"><b>01</b>Destination research</div>
-        <div class="feature"><b>02</b>Stay suggestions</div>
-        <div class="feature"><b>03</b>Daily itinerary</div>
-        <div class="feature"><b>04</b>Budget review</div>
+        <div class="feature"><b>01</b>Multi-agent research</div>
+        <div class="feature"><b>02</b>Budget-aware itinerary</div>
+        <div class="feature"><b>03</b>Human review checkpoint</div>
+        <div class="feature"><b>04</b>Course concepts helper</div>
       </div>
       <div class="grid-2" style="margin-bottom: 5mm">
         <div>
@@ -247,7 +247,8 @@
           <ul class="check-list">
             <li>Collect dates, destination, travelers, budget, and preferences.</li>
             <li>Coordinate specialist nodes through a shared LangGraph state.</li>
-            <li>Persist trips, per-agent outputs, and final plans in PostgreSQL.</li>
+            <li>Pause each draft for approval, revision feedback, or rejection.</li>
+            <li>Retrieve course-PDF passages with vector search and page citations.</li>
           </ul>
         </div>
         <div>
@@ -261,13 +262,13 @@
       </div>
       <div class="tags">
         <span class="tag">FastAPI</span><span class="tag">LangGraph</span><span class="tag">PostgreSQL</span>
-        <span class="tag">React + TypeScript</span><span class="tag">Docker Compose</span>
+        <span class="tag">React + TypeScript</span><span class="tag">Chroma RAG</span><span class="tag">Docker Compose</span>
       </div>
       <div class="cover" style="margin-top: 7mm">
         <div>
           <span class="label">AI-ASSISTED DEVELOPMENT / PROJECT DESCRIPTION</span>
           <h2>TravelMind AI</h2>
-          <p>Five specialist agents. One itinerary shaped around the traveler.</p>
+          <p>Specialist planning, human-reviewed trips, and course-grounded AI Q&amp;A.</p>
         </div>
         <div class="cover-meta">
           <span class="label">PROJECT TYPE</span><p>Multi-agent travel planner</p>
@@ -284,7 +285,7 @@
     <div style="padding-top: 7mm">
       <p class="section-label">02 &nbsp; System architecture</p>
       <h2>A small, layered system keeps each responsibility clear.</h2>
-      <p class="lede">The browser collects travel preferences; FastAPI validates and stores the request; LangGraph coordinates the specialist work; PostgreSQL keeps the completed plan.</p>
+      <p class="lede">The browser supports trip planning and course Q&amp;A; FastAPI exposes both workflows; LangGraph coordinates agents, review interrupts, and retrieval; PostgreSQL stores trips.</p>
       <div class="architecture">
         <div class="arch-box"><strong>◈ Web client</strong><span>React · TypeScript<br>Vite · responsive UI</span></div>
         <div class="arch-box"><strong>⬡ API &amp; workflow</strong><span>FastAPI · Pydantic<br>LangGraph</span></div>
@@ -297,13 +298,13 @@
           <div class="step"><span class="step-num">1</span><span>The user submits destination, dates, party size, budget, and optional interests.</span></div>
           <div class="step"><span class="step-num">2</span><span><code>POST /api/trips</code> validates the request, saves a trip, and starts asynchronous planning.</span></div>
           <div class="step"><span class="step-num">3</span><span>The client polls the trip status while the graph runs its specialist nodes.</span></div>
-          <div class="step"><span class="step-num">4</span><span>Agent outputs and the final itinerary are stored and returned by the results endpoint.</span></div>
+          <div class="step"><span class="step-num">4</span><span>A draft pauses for approve, revise, or reject; approval resumes the graph before the final plan is saved.</span></div>
         </div>
         <div class="card soft">
           <span class="label">Data model</span>
           <div class="data-row"><strong>trips</strong><span>Travel request, preferences, dates, budget, and overall status.</span></div>
           <div class="data-row"><strong>agent_results</strong><span>Named specialist output as JSON with execution status.</span></div>
-          <div class="data-row"><strong>itineraries</strong><span>Final plan, estimated total cost, currency, and creation time.</span></div>
+          <div class="data-row"><strong>itineraries</strong><span>Draft or approved plan, estimated cost, currency, and review status.</span></div>
           <p class="small" style="margin-top: 3mm">Trip relationships use foreign keys and cascade deletion for related results.</p>
         </div>
       </div>
@@ -320,7 +321,7 @@
         </div>
         <div class="card green">
           <span class="label">Important implementation note</span>
-          <p>Workflow execution status and LangGraph checkpoints currently use in-process memory. Trip records persist in PostgreSQL, but live per-agent status and checkpoints are not durable across backend restarts or shared across multiple backend replicas.</p>
+          <p>Trip-review and course-chat LangGraph checkpoints currently use in-process memory. Trip records persist in PostgreSQL, but an interrupted review or conversation checkpoint is not durable across backend restarts or shared across replicas. The Chroma PDF index persists in its Docker volume.</p>
         </div>
       </div>
       <p class="footer-note">Runtime entry points: <code>frontend/src/App.tsx</code>, <code>backend/app/main.py</code>, <code>backend/app/graph/workflow.py</code>, <code>backend/app/models/trip.py</code>, and <code>docker-compose.yml</code>.</p>
@@ -349,7 +350,11 @@
         <div class="wf-arrow">↓</div>
         <div class="wf-row"><span class="wf-node">Aggregate results</span><span class="wf-node">Consistency check</span></div>
         <div class="wf-arrow">↙ missing output &nbsp;&nbsp;&nbsp;&nbsp; complete ↘</div>
-        <div class="wf-row"><span class="wf-node orange">Fallback / replan</span><span class="wf-node primary">Final travel plan</span></div>
+        <div class="wf-row"><span class="wf-node orange">Fallback / replan</span><span class="wf-node">Draft itinerary</span></div>
+        <div class="wf-arrow">↓</div>
+        <div class="wf-row"><span class="wf-node primary">Human review · approve / revise / reject</span></div>
+        <div class="wf-arrow">↓ approve</div>
+        <div class="wf-row"><span class="wf-node primary">Final travel plan</span></div>
         <div class="wf-arrow">↓</div>
         <div class="wf-row"><span class="wf-node primary">END</span></div>
       </div>
@@ -361,7 +366,7 @@
       </div>
       <div class="card green">
         <span class="label">Agent 05 · Travel Coordinator</span>
-        <p style="margin:0">The coordinator validates and routes the request, checks specialist results for omissions, and assembles their outputs into the final plan. It does not replace the specialist findings with one monolithic plan-generation call.</p>
+        <p style="margin:0">The coordinator validates and routes the request, checks specialist results for omissions, and assembles a draft. A LangGraph interrupt pauses for human approval, feedback-driven revision, or rejection before finalization.</p>
       </div>
       <p class="small" style="margin-top: 4mm">Graph state is defined in <code>backend/app/graph/state.py</code>. Nodes and conditional consistency routing are compiled in <code>backend/app/graph/workflow.py</code>; specialized logic lives under <code>backend/app/agents/</code>.</p>
     </div>
@@ -383,24 +388,24 @@
       <div class="module">
         <div class="module-head"><span class="module-num">MODULE 02</span><h3>Shared graph state and specialist agents</h3></div>
         <p><b>Approach.</b> Give each node an explicit task and a shared typed state; fan out independent research, then feed specialist results into budget review.</p>
-        <p><b>Workflow.</b> Validate → coordinate → research in parallel → optimize budget → aggregate → conditionally replan → assemble final output.</p>
-        <p><b>Validation.</b> Agent demo-output tests and an end-to-end LangGraph test run without a paid LLM call.</p>
+        <p><b>Workflow.</b> Validate → coordinate → research in parallel → optimize budget → aggregate → conditionally replan → draft → human review and resume.</p>
+        <p><b>Validation.</b> Focused graph tests cover review approval, revision, and rejection without a paid LLM call.</p>
       </div>
       <div class="module">
         <div class="module-head"><span class="module-num">MODULE 03</span><h3>LLM provider and data quality</h3></div>
         <p><b>Approach.</b> Keep provider selection in environment configuration. Ollama can run locally; OpenAI is optional; demo fallback keeps the application usable without either model.</p>
-        <p><b>Workflow.</b> Agent prompts are separate text files; JSON-mode model output is parsed into structured agent data.</p>
+        <p><b>Workflow.</b> Agent prompts are separate text files; JSON-mode output structures plans while a plain-text model answers course questions from retrieved passages.</p>
         <p><b>Validation.</b> Results must clearly label generated examples, estimates, or fallback content. No real-time booking availability or verified prices are claimed.</p>
       </div>
       <div class="module">
-        <div class="module-head"><span class="module-num">MODULE 04</span><h3>Frontend trip experience</h3></div>
-        <p><b>Approach.</b> Typed React pages cover the home page, trip form, workflow progress, plan results, and saved trips.</p>
-        <p><b>Workflow.</b> Axios calls the API; progress cards poll actual backend agent statuses; results show itinerary, recommendations, and estimates.</p>
+        <div class="module-head"><span class="module-num">MODULE 04</span><h3>Frontend trip and study experiences</h3></div>
+        <p><b>Approach.</b> React pages cover trip creation, progress, draft review, results, saved trips, and a separate AI course helper.</p>
+        <p><b>Workflow.</b> Progress cards poll backend status; the review page submits human decisions; the course helper displays citations and tool usage.</p>
         <p><b>Validation.</b> TypeScript/Vite production build runs as part of the frontend Docker image build.</p>
       </div>
       <div class="module">
         <div class="module-head"><span class="module-num">MODULE 05</span><h3>Persistence and container runtime</h3></div>
-        <p><b>Approach.</b> SQLAlchemy models represent trips and their agent results; Alembic versions the schema.</p>
+        <p><b>Approach.</b> SQLAlchemy models represent trips, review status, and agent results; Alembic versions the schema. Chroma stores the PDF vector index.</p>
         <p><b>Workflow.</b> Compose starts PostgreSQL, waits for its health check, runs backend migrations, then serves the API and frontend.</p>
         <p><b>Validation.</b> Backend tests are run inside the backend image; a Compose smoke check verifies the web page and <code>/api/health</code>.</p>
       </div>
@@ -426,7 +431,10 @@
           <tr><td>GET</td><td><code>/api/trips</code></td><td>List previously saved trips.</td></tr>
           <tr><td>GET</td><td><code>/api/trips/{id}</code></td><td>Read trip details and current stored status.</td></tr>
           <tr><td>GET</td><td><code>/api/trips/{id}/status</code></td><td>Read workflow and per-agent progress.</td></tr>
-          <tr><td>GET</td><td><code>/api/trips/{id}/results</code></td><td>Retrieve final plan and specialist results.</td></tr>
+          <tr><td>GET</td><td><code>/api/trips/{id}/results</code></td><td>Retrieve draft/final plan and specialist results.</td></tr>
+          <tr><td>POST</td><td><code>/api/trips/{id}/review</code></td><td>Approve, revise, or reject a pending trip draft.</td></tr>
+          <tr><td>GET</td><td><code>/api/knowledge/status</code></td><td>Check PDF and model configuration.</td></tr>
+          <tr><td>POST</td><td><code>/api/knowledge/chat</code></td><td>Ask a PDF-grounded question using a conversation thread.</td></tr>
           <tr><td>DELETE</td><td><code>/api/trips/{id}</code></td><td>Delete the trip and related records.</td></tr>
         </tbody>
       </table>
@@ -458,6 +466,8 @@
           <ul class="check-list">
             <li><code>LLM_PROVIDER</code> selects <code>ollama</code>, <code>openai</code>, or <code>demo</code>.</li>
             <li><code>OLLAMA_MODEL</code> selects the model already available in Ollama.</li>
+            <li><code>OLLAMA_EMBEDDING_MODEL</code> selects the local PDF embedding model.</li>
+            <li><code>RAG_PDF_DIRECTORY</code> mounts the local PDF folder read-only; it is not committed.</li>
             <li><code>OPENAI_API_KEY</code> is only needed for the OpenAI provider.</li>
             <li><code>DATABASE_URL</code> and database credentials are set for Compose.</li>
           </ul>
@@ -477,7 +487,7 @@
     <div style="padding-top: 7mm">
       <p class="section-label">06 &nbsp; Working experience, challenges &amp; validation</p>
       <h2>From the first destination idea to a saved trip.</h2>
-      <p class="lede">The interface follows the planning lifecycle. Each screen corresponds to a real application route and API-backed operation; the panels below are illustrative summaries, not screenshots.</p>
+      <p class="lede">The interface follows trip planning, human review, and course Q&amp;A. Each screen corresponds to a real route and API-backed operation; the panels below are illustrative summaries, not screenshots.</p>
       <div class="screen-grid">
         <div class="screen">
           <div class="screen-top"></div><span class="label">01 · Home</span>
@@ -500,12 +510,13 @@
           <p class="screen-caption">Agent status comes from the trip status endpoint; it is not a fake timer.</p>
         </div>
         <div class="screen">
-          <div class="screen-top"></div><span class="label">04 · Results &amp; saved trips</span>
-          <h3>Review and revisit the plan</h3>
+          <div class="screen-top"></div><span class="label">04 · Draft review &amp; results</span>
+          <h3>Approve, revise, then revisit</h3>
           <div class="screen-bar"></div><div class="screen-bar short"></div><div class="screen-bar"></div>
-          <span class="screen-chip">Itinerary</span><span class="screen-chip">Budget</span><span class="screen-chip">Travel tips</span>
-          <p class="screen-caption">Open persisted results later or delete a saved trip.</p>
+          <span class="screen-chip">Approve</span><span class="screen-chip">Revise</span><span class="screen-chip">Reject</span>
+          <p class="screen-caption">A review-pending trip remains available from saved trips; approved plans can be reopened.</p>
         </div>
+        <p class="small">The separate AI course helper searches the locally mounted lecture PDF, cites retrieved pages, keeps follow-ups under a thread ID, and reports calculator tool use.</p>
       </div>
       <div class="grid-2">
         <div>
@@ -519,14 +530,15 @@
         </div>
         <div class="card soft">
           <span class="label">Validation status</span>
-          <p><b>Backend tests:</b> 7 passed in the last recorded run, covering input rules, demo calculations, provider selection, and full graph completion.</p>
-          <p><b>Compose smoke check:</b> web frontend returned HTTP 200; API health returned <code>{"status":"ok"}</code>.</p>
+          <p><b>Backend tests:</b> 11 passed with a temporary Chroma import stub. Coverage includes calculator safety, mocked PDF-tool retrieval and thread memory, and review approval, revision, and rejection; native vector indexing and embeddings remain unverified.</p>
+          <p><b>Frontend build:</b> Not rerun because Node/npm are unavailable; Docker validation is also blocked while the Docker engine is stopped.</p>
+          <p><b>Previous Compose smoke check:</b> the web frontend returned HTTP 200 and API health returned <code>{"status":"ok"}</code>; the updated stack has not been rerun.</p>
           <p class="small">A successful test or health check does not verify destination facts or live travel prices.</p>
         </div>
       </div>
       <div class="card green" style="margin-top: 4mm">
         <span class="label">Next improvements</span>
-        <p style="margin:0">Persist workflow checkpoints and individual agent events in PostgreSQL; add PostgreSQL-backed API integration tests; add durable worker execution and multi-replica-safe status; integrate opt-in real-world sources for attractions, maps, weather, and travel inventory.</p>
+        <p style="margin:0">Persist LangGraph checkpoints and individual agent events in PostgreSQL; add API integration tests and durable worker execution; make status safe across multiple backend replicas; integrate opt-in real-world sources for attractions, maps, weather, and travel inventory.</p>
       </div>
     </div>
     <div class="folio"><span>TRAVELMIND AI / PROJECT DESCRIPTION</span><span>6 / 7</span></div>
@@ -543,7 +555,9 @@
         <pre>Copy-Item .env.example .env
 # Optional local model (install Ollama first):
 ollama pull llama3.2:3b
+ollama pull nomic-embed-text
 # Set LLM_PROVIDER=ollama in .env
+# Set RAG_PDF_DIRECTORY to the host folder containing the lecture PDF.
 docker compose up --build</pre>
         <p style="margin: 2mm 0"><b>Application:</b> <code>http://localhost:5173</code> &nbsp;·&nbsp; <b>API docs:</b> <code>http://localhost:8000/docs</code></p>
         <p style="margin:0"><b>Stop services:</b> <code>docker compose down</code></p>
@@ -554,6 +568,7 @@ docker compose up --build</pre>
           <ol style="padding-left: 5mm; margin-top: 1mm">
             <li>Install Ollama for Windows and keep it running.</li>
             <li>Download the model with <code>ollama pull llama3.2:3b</code>.</li>
+            <li>Download embeddings with <code>ollama pull nomic-embed-text</code>.</li>
             <li>Set <code>LLM_PROVIDER=ollama</code> and <code>OLLAMA_MODEL=llama3.2:3b</code> in <code>.env</code>.</li>
             <li>Recreate the backend after config changes: <code>docker compose up -d --force-recreate backend</code>.</li>
           </ol>
@@ -561,8 +576,9 @@ docker compose up --build</pre>
         </div>
         <div>
           <span class="label">Repository and source layout</span>
-          <p>Backend agents, graph, API, database models, and tests are under <code>backend/</code>. The React application is under <code>frontend/</code>. Compose and example environment settings are at the project root.</p>
+          <p>Backend agents, graph, PDF retrieval, API, database models, and tests are under <code>backend/</code>. The React application is under <code>frontend/</code>. Compose and example environment settings are at the project root.</p>
           <p>Never commit the actual <code>.env</code>; it is ignored by Git. The tracked <code>.env.example</code> contains placeholders only.</p>
+          <p>Keep the lecture PDF in a local ignored folder and set <code>RAG_PDF_DIRECTORY</code> to its host path; the backend mounts it read-only.</p>
         </div>
       </div>
       <div class="repo-box">
@@ -574,9 +590,7 @@ docker compose up --build</pre>
       <div class="grid-2">
         <div>
           <span class="label">Automated checks</span>
-          <pre>cd backend
-python -m pytest -q
-
+          <pre>docker compose exec backend python -m pytest -q
 cd frontend
 npm install
 npm run build</pre>

@@ -10,6 +10,9 @@ def test_ollama_provider_is_enabled_without_api_key(monkeypatch):
 
     assert service.enabled
     assert service.model.model_name == "llama3.2:3b"
+    assert service.text_model.model_name == "llama3.2:3b"
+    assert service.text_model.max_tokens == 128
+    assert "response_format" not in service.text_model.model_kwargs
 
 
 def test_demo_provider_does_not_initialize_a_model(monkeypatch):
@@ -19,3 +22,4 @@ def test_demo_provider_does_not_initialize_a_model(monkeypatch):
 
     assert not service.enabled
     assert service.model is None
+    assert service.text_model is None

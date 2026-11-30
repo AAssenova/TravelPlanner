@@ -13,3 +13,7 @@ dist/
 secrets.json
 credentials.json
 .vscode/tasks.json
+knowledge_base/*.pdf
+knowledge_base/**/*.pdf
+knowledge_base/chroma/
+doc/Project-Assignment.docx

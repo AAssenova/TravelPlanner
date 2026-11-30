@@ -1,0 +1,4 @@
+Revise the draft travel plan according to the traveler's review feedback.
+Keep unrelated useful details, correct only what the feedback requests, preserve the
+requested trip dates, travelers, currency, and budget, and return a complete JSON plan.
+All prices remain estimates; never claim live availability or verified prices.
